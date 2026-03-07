@@ -8,13 +8,13 @@ if [ ! "$distribution" = salix ] && [ ! "$distribution" = slackware ] && [ ! "$d
 fi
 ROOTDIR=$(pwd)
 # SLINTDOCS should be a (copy of) a clone of:
-# https://github.com/DidierSpaier/slint-translations.git
+# https://github.com/slint-ng/slint-translations.git
 
 rm -rf "$ROOTDIR/slint-translations"
-(cd "$ROOTDIR"
+(cd "$ROOTDIR" || exit
 rm -f main.zip*
 rm -f slint-translations-main
-wget -q https://github.com/DidierSpaier/slint-translations/archive/refs/heads/main.zip
+wget -q https://github.com/slint-ng/slint-translations/archive/refs/heads/main.zip
 unzip -qq main.zip
 mv slint-translations-main slint-translations || exit
 rm -f main.zip

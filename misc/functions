@@ -1,5 +1,5 @@
 #!/bin/sh
-# shellcheck disable=SC1004,SC1090,SC1091,SC2016,SC2034,SC2094,SC2114,SC2129,SC2153
+# shellcheck disable=SC1004,SC1090,SC1091,SC2016,SC2034,SC2086,SC2094,SC2114,SC2129,SC2153,SC2269,SC3061
 # This script has been written from scratch and dedicated to the public
 # domain by its author: Didier Spaier, 5 place Violet 75015 Paris.
 
@@ -1419,7 +1419,26 @@ other partitions on \$PKNAME will be preserved."
 		echo
 	fi
 	if [ "$AUTO" ]; then
-		echo "btrfs" > $INSTALL/rootfstype
+		while true; do
+			gettext "Please select the root file system for the automatic partitioning."
+			echo
+			gettext "Press Enter for ext4, type btrfs for btrfs or h for help: "
+			clear_stdin
+			read -r ANSWER
+			case $(to_lower "$ANSWER") in
+				"")
+					FSTYPE=ext4
+					break;;
+				ext4|btrfs)
+					FSTYPE=$(to_lower "$ANSWER")
+					break;;
+				h)
+					clear
+					hintlinuxfilesystems;;
+				*) :
+			esac
+		done
+		echo "$FSTYPE" > $INSTALL/rootfstype
 		ROOTSIZE=$(cat $INSTALL/rootsize)
 		eval_gettext "The Slint system partition will have a size of \${ROOTSIZE}G."
 		echo

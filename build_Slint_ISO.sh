@@ -1,14 +1,15 @@
 #!/bin/sh
+# shellcheck disable=SC1091
 # This script builds a Slint ISO
 
 # To use this script do this
 # 1. (create if need be then) cd to a directory owned by a regular user
 # 2. type as regular user:
-#    git clone https://github.com/DidierSpaier/build_ISO
+#    git clone https://github.com/slint-ng/build_ISO.git
 #    cd build_ISO
 #    sh build_Slint_ISO.sh
 
-# Here is the layout of the repository https://github.com/DidierSpaier/build_ISO:
+# Here is the layout of the repository https://github.com/slint-ng/build_ISO:
 # build/    Scripts used for building components of the initramfs and the ISO
 # unused    Files not used to build a Slint ISO, some were used to build a Salix or Slackware ISO
 # fonts/    fonts added to the initramfs matching the locales in which it is translated
@@ -18,7 +19,7 @@
 #           the ISO for a distribution are listed in build/set_variables_<distribution>
                      
 # Build_Slint_ISO.sh This shell script
-# README.TXT         Describes how to build an ISO to install Salix, Slackware or Slint
+# README.md          Describes how to build an ISO to install Salix, Slackware or Slint
 
 # In addition, these files and directories as populated building the ISO and can be (re)moved
 # when done:
