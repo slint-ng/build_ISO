@@ -41,19 +41,19 @@ if [ ! -x /usr/sbin/slapt-get ]; then
 	echo "slapt-get is needed to build the ISO."
 	echo "You can run the SlackBuild available at https://slackbuilds.org"
 	echo "or at time of writing get and install this package:"
-	echo "https://slackware.uk/slint/x86_64/slint-15.0/slint/slapt-get-0.11.11-x86_64-4slint.txz"
+	echo "https://slackware.uk/slint/x86_64/slint-15.0/packages/slapt-get-0.11.11-x86_64-4slint.txz"
 	exit
 fi
 if [ ! -x /sbin/spkg ]; then
 	echo "spkg is needed to build the ISO."
 	echo "At time of writing you can get and install this package:"
-	echo "https://slackware.uk/slint/x86_64/slint-15.0/slint/spkg-1.6-x86_64-2slint.txz"
+	echo "https://slackware.uk/slint/x86_64/slint-15.0/packages/spkg-1.6-x86_64-2slint.txz"
 	exit
 fi
 if [ ! -x /usr/bin/grub-mkrescue-sed.sh ]; then
 	echo "You need the script grub-mkrescue-sed.sh to build the ISO."
 	echo "At time of writing you can get it installing (or upgrading to) this package:"
-	echo "https://slackware.uk/slint/x86_64/slint-15.0/slint/xorriso-1.5.6.pl02-x86_64-2slint.txz"
+	echo "https://slackware.uk/slint/x86_64/slint-15.0/packages/xorriso-1.5.6.pl02-x86_64-2slint.txz"
 	exit
 fi	
 # This directory should be owned by a regular user

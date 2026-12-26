@@ -4,7 +4,7 @@ ROOTDIR=$(pwd)
 export ROOTDIR
 #cd -
 # version of the ISO
-ISOVERSION="15.0-11"
+ISOVERSION="15.0-12"
 export ISOVERSION
 SLINTVERSION="15.0"
 export SLINTVERSION
