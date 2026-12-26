@@ -49,7 +49,20 @@ spkg -i -qq --root "$DEST" "$ISODIR"/slint/slint-doc-installer*t?z
 spkg -i -qq --root "$DEST" "$ISODIR"/slint/espeakup-installer*t?z
 spkg -i -qq --root "$DEST" "$ISODIR"/slint/espeak-ng-installer*t?z
 spkg -i -qq --root "$DEST" "$ISODIR"/slint/firmware-installer*t?z
-spkg -i -qq --root "$DEST" "$ISODIR"/slint/modules-installer*t?z
+# Take the modules from the kernel package in the ISO, which also provides the
+# kernel that boots the installer, so that their versions always match.
+KERNELPKG="$(find "$ISODIR"/slint -name 'kernel-[[:digit:]]*txz')"
+if [ ! -f "$KERNELPKG" ]; then
+	echo "Expected exactly one kernel package in $ISODIR/slint, found: ${KERNELPKG:-none}" >&2
+	exit 1
+fi
+KVER="$(echo "$KERNELPKG"|sed 's/.*-\([^-]*\)-[^-]*-[^-]*$/\1/')"
+echo "Adding the modules for kernel $KVER to the initrd..."
+tar -xf "$KERNELPKG" -C "$DEST" lib/modules || exit "$?"
+if [ ! -f "$DEST/lib/modules/$KVER/modules.dep" ] || [ "$(ls "$DEST"/lib/modules)" != "$KVER" ]; then
+	echo "The modules in $KERNELPKG do not match kernel version $KVER." >&2
+	exit 1
+fi
 spkg -i -qq --root "$DEST" "$ISODIR"/slint/links-installer*t?z
 spkg -i -qq --root "$DEST" "$ISODIR"/slint/w3m-installer*t?z
 spkg -i -qq --root "$DEST" "$ISODIR"/slint/installer-translations-"${distribution}"*t?z
