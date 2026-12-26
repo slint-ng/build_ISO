@@ -56,9 +56,11 @@ if [ ! -x /usr/bin/grub-mkrescue-sed.sh ]; then
 	echo "https://slackware.uk/slint/x86_64/slint-15.0/packages/xorriso-1.5.6.pl02-x86_64-2slint.txz"
 	exit
 fi	
-# This directory should be owned by a regular user
-[ "$REGULARUSER" = root ] && echo "Do not run this script in a directory owned by root!" && exit
 . build/set_variables_slint
+if [ "$(id -u)" -eq 0 ] || [ "$REGULARUSER" = root ]; then
+	echo "Run this script as a regular user from a directory owned by a regular user." >&2
+	exit 1
+fi
 press_enter_to_continue "We need to put 10G of files in this directory. If that's OK press Enter else press ctrl-C."
 # In the file build/set_variables_slint, update the kernel version KVER and ISOVERSION if need be
 echo "The ISO version is ISOVERSION=$ISOVERSION."
@@ -70,20 +72,15 @@ echo
 sh build/clean_sets.sh
 echo "Creating and populating the directory holding the packages,"
 echo "from which the ISO will be written. This takes some time..."
-su -c "sh build/iso_dir slint"
-echo
-# Check that all needed packages are put in the ISO  
-NBPKG=0
-for i in $SETS; do
-    k=$(wc -l < "sets/$i")
-    NBPKG=$((NBPKG + k))
-done
-NBPKGISO="$(find "$ISODIR"/slint -name "*.txz"|wc -l)"
-[ ! "$NBPKG" -eq "$NBPKGISO" ] && \
-echo "There should be $NBPKG in $ISODIR but there are ${NBPKGISO}." \
-&& exit
-echo "Unpack Slackware's initramfs, customize it and put it into place..."
-su -c 'sh build/initrd slint'
+sudo -- /bin/sh -c '
+	/bin/sh build/iso_dir slint || exit "$?"
+	echo "Unpack and customize the Slackware initramfs..."
+	/bin/sh build/initrd slint
+' || {
+	status=$?
+	echo "Could not prepare the ISO directory and initramfs." >&2
+	exit "$status"
+}
 press_enter_to_continue "A file $ISODIR/initrd has been written. Press Enter to continue"
 echo "Adding the package's metadata. This takes a long time..."
 sh build/metadata slint 1>>LOG_build_ISO

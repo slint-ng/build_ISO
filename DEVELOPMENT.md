@@ -45,7 +45,7 @@ Host requirements:
 - `xorriso` package that provides `/usr/bin/grub-mkrescue-sed.sh`.
 - `gpg` if you want to sign `CHECKSUMS.md5.gz`.
 
-The scripts use both root and regular user operations. The main driver script uses `su -c` to run the root-only steps.
+Run the main driver as a regular user with `sudo` configured. The driver uses one `sudo` invocation to stage the packages, check their count, and build the initramfs. If the invocation fails, the driver exits before generating metadata or writing the ISO.
 
 ## Working Directory and Permissions
 

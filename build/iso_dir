@@ -25,28 +25,25 @@ slapt-get --add-keys -c "$SLAPTGETISO"
 slapt-get -u -c "$SLAPTGETISO"
 } 1>/dev/null
 rm -f /tmp/errors_from_populate_iso.sh
-WESHOULDEXIT=no
 for SET in $MINSETS; do
 	echo "fetching the $SET set of packages..."
 	while read -r i; do
 		[ "$i" = "" ] && continue
 		slapt-get -d -reinstall --no-dep -c "$SLAPTGETISO" -i "$i" 1>/dev/null
 		RET="$?"
-		if [ $RET = 1 ]; then
+		if [ "$RET" -ne 0 ]; then
 			echo "Download of $i failed, retry after 10 seconds"
 			sleep 10
 			slapt-get -d -reinstall --no-dep -c "$SLAPTGETISO" -i "$i" 1>/dev/null
 			RET="$?"
-			if [ $RET = 1 ]; then
+			if [ "$RET" -ne 0 ]; then
 				echo "Download of $i failed again, giving up."
-				WESHOULDEXIT=yes
-				exit
+				exit "$RET"
 			fi
 		fi
-			PKGDOWNLOADED=$(find /var/slapt-get|grep txz)
-			echo moving "$PKGDOWNLOADED" in "$ISODIR"/slint
-			mv "$PKGDOWNLOADED" "$ISODIR"/slint
-		[ "$WESHOULDEXIT" ] = yes && exit
+		PKGDOWNLOADED=$(find /var/slapt-get | grep txz)
+		echo moving "$PKGDOWNLOADED" in "$ISODIR"/slint
+		mv "$PKGDOWNLOADED" "$ISODIR"/slint || exit "$?"
 	done < "$ROOTDIR"/sets/"$SET" 2>>/tmp/errors_from_populate_iso.sh
 done
 # else
@@ -83,8 +80,22 @@ echo "$DATESTAMP" > "$ISODIR"/DateBuilt
 rm -rf "$ISODIR"/boot/grub
 mkdir -p "$ISODIR"/boot/grub
 cp "$ROOTDIR"/grub/grub"${distribution}".cfg "$ISODIR"/boot/grub/grub.cfg
-KVER="$(find "$ISODIR"/slint -name kernel-[[:digit:]]*txz|sed 's/.*-\([^-]*\)-[^-]*-[^-]*$/\1/')"
-tar -xf "$ISODIR"/slint/kernel-"$KVER"*txz boot/vmlinuz-"$KVER"
-mv boot/vmlinuz-"$KVER" "$ISODIR"/linux
+KVER="$(find "$ISODIR"/slint -name 'kernel-[[:digit:]]*txz'|sed 's/.*-\([^-]*\)-[^-]*-[^-]*$/\1/')"
+tar -xf "$ISODIR"/slint/kernel-"$KVER"*txz boot/vmlinuz-"$KVER" || exit "$?"
+mv boot/vmlinuz-"$KVER" "$ISODIR"/linux || exit "$?"
 (cd "$ISODIR" || exit 1
-tree >> CONTENT.TXT)
+tree >> CONTENT.TXT) || exit "$?"
+
+# Check that all the requested packages made it into the Slint ISO tree.
+if [ "$distribution" = slint ]; then
+	expectedPackages=0
+	for packageSet in $MINSETS; do
+		setPackages=$(wc -l < "$ROOTDIR/sets/$packageSet") || exit 1
+		expectedPackages=$((expectedPackages + setPackages))
+	done
+	stagedPackages=$(find "$ISODIR/slint" -name '*.txz' | wc -l)
+	if [ "$expectedPackages" -ne "$stagedPackages" ]; then
+		echo "Expected $expectedPackages packages in $ISODIR/slint, found $stagedPackages." >&2
+		exit 1
+	fi
+fi

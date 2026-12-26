@@ -30,7 +30,9 @@ Before you begin, there are a few requirements:
 - To sign the file CHECKSUMS.md5.gz at the root of the ISO you should
   have set up gpg, preferably version 2. Then you may put your public key
   named GPG-KEY at the root of the ISO.
-- sudo should be configured.
+- sudo should be configured. The build runs package staging and initramfs
+  creation in one sudo session. If sudo needs your password, it asks before
+  package staging begins.
 
 We describe below the process of building a Slint install ISO by running the
 shell script build_Slint_ISO.sh; its steps are listed below.

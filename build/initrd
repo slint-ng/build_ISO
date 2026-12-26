@@ -6,21 +6,22 @@ if [ ! "$distribution" = salix ] && [ ! "$distribution" = slackware ] && [ ! "$d
 	echo "$distribution is not a supported distribution"
 	exit
 fi
+# shellcheck source=build/set_variables_slint
 . ./build/set_variables_"$distribution"
 if [ ! "$(id -u)" -eq 0 ]; then
   echo "Please execute this script as root."
   exit
 fi
 # Get the initrd from Slackware64-15.0 from a remote Slackware mirror, then unpack it.
-wget -q https://slackware.uk/slackware/slackware64-15.0/EFI/BOOT/initrd.img -O "$ROOTDIR"/initrd.img
+wget -q https://slackware.uk/slackware/slackware64-15.0/EFI/BOOT/initrd.img -O "$ROOTDIR"/initrd.img || exit "$?"
 USER=$(stat -c %U .)
 rm -rf  "$ROOTDIR"/initrd-tree
 mkdir "$ROOTDIR"/initrd-tree
-(cd "$ROOTDIR"/initrd-tree
-xz -dc "$ROOTDIR"/initrd.img | cpio -di
+(cd "$ROOTDIR"/initrd-tree || exit 1
+xz -dc "$ROOTDIR"/initrd.img | cpio -di || exit "$?"
 # We remove the modules, that we will replaces by ones matching our kernel.
 rm -rf lib/modules/*
-)
+) || exit "$?"
 chown -R "$USER": "$ROOTDIR"/initrd-tree
 # Customize the initrd
 # Install in the installer packages also needed early during installation
@@ -51,7 +52,7 @@ spkg -i -qq --root "$DEST" "$ISODIR"/slint/firmware-installer*t?z
 spkg -i -qq --root "$DEST" "$ISODIR"/slint/modules-installer*t?z
 spkg -i -qq --root "$DEST" "$ISODIR"/slint/links-installer*t?z
 spkg -i -qq --root "$DEST" "$ISODIR"/slint/w3m-installer*t?z
-spkg -i -qq --root "$DEST" "$ISODIR"/slint/installer-translations-${distribution}*t?z
+spkg -i -qq --root "$DEST" "$ISODIR"/slint/installer-translations-"${distribution}"*t?z
 # remove files we won't need during installation
 rm -rf "$DEST"/usr/lib64/python*
 rm -rf "$DEST"/usr/doc/*
@@ -61,7 +62,7 @@ rm -f "$DEST"/usr/bin/dbus-launch
 while read -r i; do
 	[ ! "$i" ] && continue
 	mkdir -p "$DEST"/"$(dirname "$i")"
-	cp -r "$SCRIPTS"/"$(basename "$i")" "$DEST"/"$(dirname "$i")"
+	cp -R "$SCRIPTS"/"$(basename "$i")" "$DEST"/"$(dirname "$i")"
 	chmod 0755 "$DEST"/"$(dirname "$i")"/"$(basename "$i")"
 done < "$ROOTDIR"/misc/files_in_the_initrd.list
 # Writes files allowing to identify the ISO and the distribution
@@ -69,7 +70,7 @@ echo "$ISOVERSION" > "$DEST"/tmp/isoversion
 echo "$ISOLABEL" > "$DEST"/tmp/isolabel
 echo "$DISTRIBUTION" > "$DEST"/tmp/distro
 # Include all packages sets
-cp -r "$ROOTDIR"/sets "$DEST"
+cp -R "$ROOTDIR"/sets "$DEST"
 cp "$ROOTDIR"/misc/start"$distribution" "$DEST"/sbin/start || exit
 
 chmod 755 "$DEST"/sbin/start
@@ -100,7 +101,7 @@ while read -r Locale; do
 	SeTLocaleDir
 	# Include the files gettext needs in /usr/lib64/locale.
 	mkdir -p "$DEST"/usr/share/locale/"$LocaleDir"/LC_MESSAGES
-	cp -r  /usr/lib64/locale/"$Locale" \
+	cp -R  /usr/lib64/locale/"$Locale" \
 		"$DEST"/usr/lib64/locale
 	if [ -f  /usr/share/locale/"$LocaleDir"/LC_MESSAGES/gettext-runtime.mo ]; then
 		cp /usr/share/locale/"$LocaleDir"/LC_MESSAGES/gettext-runtime.mo \
@@ -134,5 +135,5 @@ done < "$ROOTDIR"/misc/locales_list_sorted_by_name
 # write and put in place the customized initrd
 echo "write and put in place the customized initrd..."
 cd "$DEST" || exit 1
-find . | cpio -o -H newc | xz -9fv -C crc32 > "$ISODIR"/initrd
+find . | cpio -o -H newc | xz -9fv -C crc32 > "$ISODIR"/initrd || exit "$?"
 rm -f "$ROOTDIR"/initrd.img
